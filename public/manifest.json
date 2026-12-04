@@ -1,0 +1,16 @@
+{
+  "name": "REVORA",
+  "short_name": "REVORA",
+  "description": "Simulateur de son de moteur sportif en temps réel",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0A0C10",
+  "theme_color": "#0A0C10",
+  "icons": [
+    { "src": "/assets/images/revora-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/images/revora-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/images/revora-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

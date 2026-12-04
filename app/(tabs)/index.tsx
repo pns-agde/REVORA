@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-nati
 import { Play, Square, Bluetooth, Zap, ShieldAlert } from 'lucide-react-native';
 import Tachometer from '@/components/Tachometer';
 import PowerCurve from '@/components/PowerCurve';
+import { LogoHeader } from '@/components/LogoHeader';
 import EngineGlyph from '@/components/EngineGlyph';
 import { useDrive } from '@/context/DriveContext';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
@@ -114,6 +115,7 @@ export default function MainScreen() {
           <Text style={styles.errorText}>{error}</Text>
         </View>
       )}
+      <LogoHeader />
       <View style={isWide ? styles.wideRow : undefined}>
         <View style={isWide ? styles.tachCol : undefined}>
           <Tachometer

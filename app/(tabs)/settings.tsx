@@ -28,17 +28,28 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const [calibrating, setCalibrating] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [lastQuality, setLastQuality] = useState<'good' | 'fair' | 'failed' | null>(null);
   const [position, setPosition] = useState<PhonePosition>(settingsStore.getCalibration()?.position ?? 'dashboard');
 
   const calibrate = async () => {
     setCalibrating(true);
     setProgress(0);
     try {
-      const cal = await sensorService.calibrate(position, setProgress);
-      await settingsStore.saveCalibration(cal);
-      sensorService.setCalibration(cal);
-      Alert.alert('Calibration terminée', 'Le téléphone a bien été calibré pour cette position.');
+      const result = await sensorService.calibrate(position, setProgress);
+      if (result.cal) {
+        await settingsStore.saveCalibration(result.cal);
+        sensorService.setCalibration(result.cal);
+        setLastQuality(result.quality);
+        Alert.alert(
+          result.quality === 'good' ? 'Calibration réussie' : 'Calibration acceptée',
+          result.message
+        );
+      } else {
+        setLastQuality('failed');
+        Alert.alert('Calibration échouée', result.message);
+      }
     } catch {
+      setLastQuality('failed');
       Alert.alert('Erreur', 'La calibration a échoué. Vérifiez que les capteurs sont autorisés.');
     } finally {
       setCalibrating(false);
@@ -113,11 +124,20 @@ export default function SettingsScreen() {
             ))}
             <TouchableOpacity style={styles.calibrateBtn} onPress={calibrate} disabled={calibrating}>
               {calibrating
-                ? <ActivityIndicator color="#0A0C10" />
-                : <Text style={styles.calibrateText}>Lancer la calibration{calibrating ? ` (${Math.round(progress * 100)}%)` : ''}</Text>}
+                ? <>
+                    <ActivityIndicator color="#0A0C10" />
+                    <Text style={styles.calibrateText}>Ne bougez pas le téléphone… {Math.round(progress * 100)}%</Text>
+                  </>
+                : <Text style={styles.calibrateText}>Lancer la calibration (3 s, téléphone immobile)</Text>}
             </TouchableOpacity>
-            {settingsStore.getCalibration() && !calibrating && (
-              <Text style={styles.calibDone}>Dernière calibration : {settingsStore.getCalibration()!.position}</Text>
+            {lastQuality === 'good' && !calibrating && (
+              <Text style={styles.calibDone}>Calibration précise enregistrée pour : {position}</Text>
+            )}
+            {lastQuality === 'fair' && !calibrating && (
+              <Text style={styles.calibFair}>Calibration enregistrée (qualité moyenne) — refaites-la pour affiner.</Text>
+            )}
+            {lastQuality === 'failed' && !calibrating && (
+              <Text style={styles.calibFail}>Dernière tentative échouée — suivez les consignes ci-dessus.</Text>
             )}
           </View>
 
@@ -204,7 +224,10 @@ const styles = StyleSheet.create({
   positionText: { color: Colors.text, fontSize: FontSize.sm, flex: 1 },
   calibrateBtn: {
     backgroundColor: Colors.accent, borderRadius: radius.sm, paddingVertical: 12, alignItems: 'center',
+    flexDirection: 'row', justifyContent: 'center', gap: 8,
   },
   calibrateText: { color: '#0A0C10', fontWeight: '700' },
   calibDone: { color: Colors.success, fontSize: FontSize.xs, textAlign: 'center' },
+  calibFair: { color: Colors.warning, fontSize: FontSize.xs, textAlign: 'center' },
+  calibFail: { color: Colors.error, fontSize: FontSize.xs, textAlign: 'center' },
 });
