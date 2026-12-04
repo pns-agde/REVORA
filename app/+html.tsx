@@ -4,7 +4,7 @@ import type { PropsWithChildren } from 'react';
 /** Root HTML for web: PWA metadata, Apple touch tags, service worker registration. */
 export default function RootLayout({ children }: PropsWithChildren) {
   return (
-    <html lang="fr">
+    <html lang="fr" style={{ backgroundColor: '#0A0C10' }}>
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
@@ -26,8 +26,11 @@ export default function RootLayout({ children }: PropsWithChildren) {
         <link rel="icon" type="image/png" href="/assets/images/favicon.png" />
 
         <ScrollViewStyleReset />
+        <style dangerouslySetInnerHTML={{ __html: 'html,body{background-color:#0A0C10;margin:0;padding:0;}' }} />
       </head>
-      <body style={{ backgroundColor: '#0A0C10' }}>{children}</body>
+      <body style={{ backgroundColor: '#0A0C10', margin: 0 }}>
+        <div id="root" style={{ backgroundColor: '#0A0C10', minHeight: '100vh' }}>{children}</div>
+      </body>
       <script
         dangerouslySetInnerHTML={{
           __html: `if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js'); }); }`,

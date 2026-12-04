@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
 import { useFrameworkReady } from '@/hooks/useFrameworkReady';
 import {
   useFonts,
@@ -19,6 +20,12 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   useFrameworkReady();
+
+  // dark root background from the very first frame — kills any blue/white
+  // flash from the system before React renders
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync('#0A0C10');
+  }, []);
 
   const [barlowLoaded] = useFonts({
     'BarlowCondensed-SemiBold': BarlowCondensed_600SemiBold,
