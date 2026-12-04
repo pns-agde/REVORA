@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -21,8 +22,6 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   useFrameworkReady();
 
-  // dark root background from the very first frame — kills any blue/white
-  // flash from the system before React renders
   useEffect(() => {
     SystemUI.setBackgroundColorAsync('#0A0C10');
   }, []);
@@ -37,16 +36,15 @@ export default function RootLayout() {
     'Inter-Bold': Inter_700Bold,
   });
 
+  // On web, never hold the whole app behind font downloads: a failed font
+  // request must not leave the user on a permanent blank screen.
   useEffect(() => {
-    if (barlowLoaded && interLoaded) {
-      SplashScreen.hideAsync();
+    if (Platform.OS === 'web' || (barlowLoaded && interLoaded)) {
+      SplashScreen.hideAsync().catch(() => {});
     }
   }, [barlowLoaded, interLoaded]);
 
-  if (!barlowLoaded || !interLoaded) {
-    return null;
-  }
-
+  // Fonts are an enhancement, not a prerequisite for rendering the app.
   return (
     <>
       <Stack screenOptions={{ headerShown: false }}>
