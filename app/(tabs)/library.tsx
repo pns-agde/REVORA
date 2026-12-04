@@ -8,6 +8,7 @@ import EngineGlyph from '@/components/EngineGlyph';
 import { useDrive } from '@/context/DriveContext';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { settingsStore } from '@/services/storage/settingsStore';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { driveController } from '@/services/driveController';
 import { Colors, Spacing, FontSize, radius } from '@/constants/theme';
 import type { EngineCategory, EngineSpec } from '@/types/engine';
@@ -17,6 +18,7 @@ type Filter = EngineCategory | 'Tous' | 'Favoris';
 export default function LibraryScreen() {
   const { engine: currentEngine, selectEngine, running, settings } = useDrive();
   const { columns, isWide } = useBreakpoint();
+  const insets = useSafeAreaInsets();
   const [favorites, setFavorites] = useState<string[]>(settingsStore.getFavorites());
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<Filter>('Tous');
@@ -66,7 +68,7 @@ export default function LibraryScreen() {
   const chips: Filter[] = ['Tous', 'Favoris', ...CATEGORIES];
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={[styles.header, isWide && styles.headerWide]}>
         <Text style={styles.title}>Bibliothèque de moteurs</Text>
         <TextInput
@@ -99,7 +101,7 @@ export default function LibraryScreen() {
         keyExtractor={(e) => e.id}
         key={`grid-${columns}`}
         numColumns={columns}
-        contentContainerStyle={isWide ? { padding: Spacing.lg, gap: Spacing.md, maxWidth: 1200, alignSelf: 'center', width: '100%' } : { padding: Spacing.md, gap: Spacing.sm }}
+        contentContainerStyle={isWide ? { padding: Spacing.lg, gap: Spacing.md, maxWidth: 1200, alignSelf: 'center', width: '100%', paddingBottom: Spacing.xl + 24 } : { padding: Spacing.md, gap: Spacing.sm, paddingBottom: Spacing.xl + 24 }}
         columnWrapperStyle={columns > 1 ? { gap: Spacing.md } : undefined}
         renderItem={({ item }) => (
           <View style={columns > 1 ? { flex: 1 / columns } : undefined}>

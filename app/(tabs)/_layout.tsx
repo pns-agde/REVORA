@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
-import { View, StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Tabs } from 'expo-router';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Gauge, Library, Settings as SettingsIcon } from 'lucide-react-native';
 import { Colors } from '@/constants/theme';
 import { DriveContextProvider } from '@/context/DriveContext';
@@ -15,25 +16,36 @@ function TabIcon({ focused, children }: { focused: boolean; children: React.Reac
 
 export default function TabLayout() {
   return (
-    <DriveContextProvider>
-      <View style={styles.root}>
-        <StatusBar style="light" />
-        <Tabs
-          screenOptions={{
-            headerShown: false,
-            tabBarStyle: {
-              backgroundColor: Colors.surface,
-              borderTopColor: Colors.border,
-              borderTopWidth: 1,
-              height: 88,
-              paddingTop: 8,
-            },
-            tabBarActiveTintColor: Colors.accent,
-            tabBarInactiveTintColor: Colors.textMuted,
-            tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-            sceneStyle: { backgroundColor: Colors.background },
-          }}
-        >
+    <SafeAreaProvider>
+      <DriveContextProvider>
+        <View style={styles.root}>
+          <StatusBar style="light" />
+          <TabsContent />
+        </View></DriveContextProvider>
+    </SafeAreaProvider>
+  );
+}
+
+function TabsContent() {
+  const insets = useSafeAreaInsets();
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarStyle: {
+          backgroundColor: Colors.surface,
+          borderTopColor: Colors.border,
+          borderTopWidth: 1,
+          height: 64 + insets.bottom,
+          paddingTop: 8,
+          paddingBottom: Math.max(4, insets.bottom),
+        },
+        tabBarActiveTintColor: Colors.accent,
+        tabBarInactiveTintColor: Colors.textMuted,
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        sceneStyle: { backgroundColor: Colors.background },
+      }}
+    >
           <Tabs.Screen
             name="index"
             options={{
@@ -62,8 +74,6 @@ export default function TabLayout() {
             }}
           />
         </Tabs>
-      </View>
-    </DriveContextProvider>
   );
 }
 

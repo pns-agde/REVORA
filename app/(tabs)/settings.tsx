@@ -6,6 +6,7 @@ import Slider from '@react-native-community/slider';
 import { ChevronRight, Smartphone, Volume2 } from 'lucide-react-native';
 import { useDrive } from '@/context/DriveContext';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { settingsStore } from '@/services/storage/settingsStore';
 import { sensorService } from '@/services/sensors/sensorService';
 import { Colors, Spacing, FontSize, radius } from '@/constants/theme';
@@ -24,6 +25,7 @@ const PROFILES = ['Confort', 'Sport', 'Racing', 'Extrême'] as const;
 export default function SettingsScreen() {
   const { settings, updateSettings } = useDrive();
   const { isWide } = useBreakpoint();
+  const insets = useSafeAreaInsets();
   const [calibrating, setCalibrating] = useState(false);
   const [progress, setProgress] = useState(0);
   const [position, setPosition] = useState<PhonePosition>(settingsStore.getCalibration()?.position ?? 'dashboard');
@@ -46,7 +48,10 @@ export default function SettingsScreen() {
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={isWide ? [styles.content, styles.contentWide] : styles.content}
+      contentContainerStyle={[
+        isWide ? [styles.content, styles.contentWide] : styles.content,
+        { paddingTop: insets.top + Spacing.sm },
+      ]}
     >
       <View style={isWide ? styles.twoCol : undefined}>
         <View style={isWide ? styles.col : undefined}>

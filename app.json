@@ -1,14 +1,21 @@
 {
   "expo": {
-    "name": "bolt-expo-nativewind",
-    "slug": "bolt-expo-nativewind",
+    "name": "REVORA",
+    "slug": "revora",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "myapp",
+    "scheme": "revora",
     "userInterfaceStyle": "automatic",
+    "backgroundColor": "#0A0C10",
+    "splash": {
+      "image": "./assets/images/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0A0C10"
+    },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "appleStatusBarStyle": "black-translucent"
     },
     "web": {
       "bundler": "metro",
