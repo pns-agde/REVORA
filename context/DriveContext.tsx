@@ -33,7 +33,7 @@ export function DriveContextProvider({ children }: { children: React.ReactNode }
     running: false, gearShiftFlash: false, longAccel: 0, boost: 0,
   });
   const [running, setRunning] = useState(false);
-  const [settings, setSettingsState] = useState<EngineSettings | null>(null);
+  const [settings, setSettingsState] = useState<EngineSettings>(() => settingsStore.getSettings());
   const [selectedId, setSelectedId] = useState<string>('ferrari-v12');
   const [error, setError] = useState<string | null>(null);
   const [audioReady, setAudioReady] = useState(false);
@@ -106,10 +106,6 @@ export function DriveContextProvider({ children }: { children: React.ReactNode }
       await driveController.start(e, settings);
     }
   };
-
-  if (!settings) {
-    return <DriveContext.Provider value={null as unknown as DriveContextValue}>{null}</DriveContext.Provider>;
-  }
 
   return (
     <DriveContext.Provider
