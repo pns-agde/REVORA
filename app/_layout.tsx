@@ -70,7 +70,7 @@ export default function RootLayout() {
   // Fonts are an enhancement, not a prerequisite for rendering the app.
   return (
     <ErrorBoundary>
-      <Stack screenOptions={{ headerShown: false }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#0A0C10' } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="+not-found" />
       </Stack>
