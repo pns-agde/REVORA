@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import React, { useEffect } from 'react';
+import { Platform, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -19,11 +19,34 @@ import * as SplashScreen from 'expo-splash-screen';
 
 SplashScreen.preventAutoHideAsync();
 
+class ErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { message: string | null }
+> {
+  state = { message: null as string | null };
+  static getDerivedStateFromError(e: unknown) {
+    return { message: e instanceof Error ? e.message : String(e) };
+  }
+  render() {
+    if (this.state.message) {
+      return (
+        <View style={{ flex: 1, backgroundColor: '#0A0C10', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+          <Text style={{ color: '#FF3B30', fontSize: 17, fontWeight: '700', marginBottom: 8 }}>
+            Une erreur est survenue
+          </Text>
+          <Text style={{ color: '#8B93A7', fontSize: 13, textAlign: 'center' }}>{this.state.message}</Text>
+        </View>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function RootLayout() {
   useFrameworkReady();
 
   useEffect(() => {
-    SystemUI.setBackgroundColorAsync('#0A0C10');
+    SystemUI.setBackgroundColorAsync('#0A0C10').catch(() => {});
   }, []);
 
   const [barlowLoaded] = useFonts({
@@ -46,12 +69,12 @@ export default function RootLayout() {
 
   // Fonts are an enhancement, not a prerequisite for rendering the app.
   return (
-    <>
+    <ErrorBoundary>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="+not-found" />
       </Stack>
       <StatusBar style="light" />
-    </>
+    </ErrorBoundary>
   );
 }

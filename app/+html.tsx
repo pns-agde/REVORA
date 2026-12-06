@@ -26,9 +26,7 @@ export default function RootLayout({ children }: PropsWithChildren) {
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: 'html,body{background-color:#0A0C10;margin:0;padding:0;}' }} />
       </head>
-      <body style={{ backgroundColor: '#0A0C10', margin: 0 }}>
-        <div id="root" style={{ backgroundColor: '#0A0C10', minHeight: '100vh' }}>{children}</div>
-      </body>
+      <body style={{ backgroundColor: '#0A0C10', margin: 0 }}>{children}</body>
       <script
         dangerouslySetInnerHTML={{
           __html: `if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); }); }`,
