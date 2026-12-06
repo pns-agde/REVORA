@@ -63,15 +63,6 @@ export class EngineAudioSynth {
   private intakeFilter: BiquadFilterNode | null = null;
   private intakeGain: GainNode | null = null;
 
-  // spatial depth: exhaust slightly off-center with a slow drift,
-  // plus a short dark delay send for cabin ambience
-  private exhaustPanner: StereoPannerNode | null = null;
-  private intakePanner: StereoPannerNode | null = null;
-  private panLfo: OscillatorNode | null = null;
-  private panLfoDepth: GainNode | null = null;
-  private depthSend: GainNode | null = null;
-  private lastThrottle = 0;
-
   private spec: EngineSpec | null = null;
   private settings: EngineSettings | null = null;
   private throttle = 0;
@@ -114,9 +105,9 @@ export class EngineAudioSynth {
       setTimeout(() => {
         this.ctx?.suspend();
       }, 300);
-      // the graph stays intact so a restart reuses it — rebuilding it
-      // stacked a second set of oscillators on the old ones
       this.started = false;
+      this.oscs = [];
+      this.oscGains = [];
     }
   }
 
@@ -139,24 +130,6 @@ export class EngineAudioSynth {
     this.master = ctx.createGain();
     this.master.gain.value = 0;
     this.master.connect(ctx.destination);
-
-    // cabin ambience: a quiet dark echo gives a sense of space without a
-    // full reverb (cheap on CPU, works on phones)
-    this.depthSend = ctx.createGain();
-    this.depthSend.gain.value = 0.14;
-    const delay = ctx.createDelay(0.5);
-    delay.delayTime.value = 0.083;
-    const depthLp = ctx.createBiquadFilter();
-    depthLp.type = 'lowpass';
-    depthLp.frequency.value = 1400;
-    const depthFeedback = ctx.createGain();
-    depthFeedback.gain.value = 0.25;
-    this.master.connect(this.depthSend);
-    this.depthSend.connect(delay);
-    delay.connect(depthLp);
-    depthLp.connect(depthFeedback);
-    depthFeedback.connect(delay);
-    depthLp.connect(ctx.destination);
 
     this.engineBus = ctx.createGain();
     this.exhaustBus = ctx.createGain();
@@ -189,11 +162,7 @@ export class EngineAudioSynth {
     this.pulseVca.connect(this.master);
     this.pulseLfo.start();
 
-    // exhaust sits slightly left of center, like a real tailpipe
-    this.exhaustPanner = ctx.createStereoPanner();
-    this.exhaustPanner.pan.value = -0.18;
-    this.exhaustBus.connect(this.exhaustPanner);
-    this.exhaustPanner.connect(this.master);
+    this.exhaustBus.connect(this.master);
 
     // ---- ENGINE LAYER oscillators ----
     const detunes = [0, 7, -9, 14, -16];
@@ -276,10 +245,7 @@ export class EngineAudioSynth {
     this.intakeGain.gain.value = 0;
     this.intakeSource.connect(this.intakeFilter);
     this.intakeFilter.connect(this.intakeGain);
-    this.intakePanner = ctx.createStereoPanner();
-    this.intakePanner.pan.value = 0.22;
-    this.intakeGain.connect(this.intakePanner);
-    this.intakePanner.connect(this.engineBus);
+    this.intakeGain.connect(this.engineBus);
     this.intakeSource.start();
 
     // idle wobble: 8-14 Hz slow random-ish amplitude wobble at idle
@@ -291,17 +257,6 @@ export class EngineAudioSynth {
     this.idleWobble.connect(this.idleWobbleDepth);
     this.idleWobbleDepth.connect(this.engineBus.gain);
     this.idleWobble.start();
-
-    // slow stereo drift so the sound field never feels static
-    this.panLfo = ctx.createOscillator();
-    this.panLfo.type = 'sine';
-    this.panLfo.frequency.value = 0.07;
-    this.panLfoDepth = ctx.createGain();
-    this.panLfoDepth.gain.value = 0.08;
-    this.panLfo.connect(this.panLfoDepth);
-    if (this.exhaustPanner) this.panLfoDepth.connect(this.exhaustPanner.pan);
-    if (this.intakePanner) this.panLfoDepth.connect(this.intakePanner.pan);
-    this.panLfo.start();
 
     // pre-render shift sounds
     this.shiftClunkBuffer = this.renderClunk();
@@ -534,12 +489,7 @@ export class EngineAudioSynth {
     const span = Math.max(1, spec.maxRpm - spec.idleRpm);
     const n = Math.min(1, Math.max(0, (rpm - spec.idleRpm) / span));
 
-    // throttle attack transient: a quick press adds a load bump, like
-    // real throttle tip-in
-    const dThr = Math.max(-1, Math.min(1, throttle - this.lastThrottle));
-    this.lastThrottle = throttle;
-
-    const engineFreq = spec.baseFreq * (1 + n * 1.7 + throttle * 0.12);
+    const engineFreq = spec.baseFreq * (1 + n * 1.6 + throttle * 0.15);
     const ratios = [1, 2, 3, 4.02, 5.94];
     for (let i = 0; i < this.oscs.length; i++) {
       const osc = this.oscs[i];
@@ -559,7 +509,7 @@ export class EngineAudioSynth {
     }
 
     const idle = 0.22;
-    const load = idle + throttle * 0.5 + n * 0.3 + Math.max(0, dThr) * 0.3;
+    const load = idle + throttle * 0.5 + n * 0.3;
     const duck = 1 - this.shiftDuck * 0.55;
     for (let i = 0; i < this.oscGains.length; i++) {
       const g = this.oscGains[i];
@@ -573,10 +523,7 @@ export class EngineAudioSynth {
     }
 
     if (this.noiseGain && this.noiseFilter) {
-      // overrun: exhaust body gets louder on decel (unburnt fuel burble)
-      const overrun = throttle < 0.15 && n > 0.3;
-      const base = 0.05 + throttle * 0.3 + n * 0.15 + (overrun ? 0.12 : 0);
-      this.noiseGain.gain.setTargetAtTime(base * duck, t, 0.06);
+      this.noiseGain.gain.setTargetAtTime((0.05 + throttle * 0.3 + n * 0.15) * duck, t, 0.06);
       this.noiseFilter.frequency.setTargetAtTime(220 + n * 900 + throttle * 400, t, 0.06);
     }
 

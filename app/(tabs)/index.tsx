@@ -3,17 +3,14 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-nati
 import { Play, Square, Bluetooth, Zap, ShieldAlert } from 'lucide-react-native';
 import Tachometer from '@/components/Tachometer';
 import PowerCurve from '@/components/PowerCurve';
-import { LogoHeader } from '@/components/LogoHeader';
 import EngineGlyph from '@/components/EngineGlyph';
 import { useDrive } from '@/context/DriveContext';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Spacing, FontSize } from '@/constants/theme';
 
 export default function MainScreen() {
   const { state, running, engine, error, start, stop, settings } = useDrive();
   const { isWide } = useBreakpoint();
-  const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
   const [demo, setDemo] = useState(false);
 
@@ -102,20 +99,13 @@ export default function MainScreen() {
   );
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={[
-        isWide ? styles.contentWide : styles.content,
-        { paddingTop: (isWide ? Spacing.lg : Spacing.sm) + insets.top },
-      ]}
-    >
+    <ScrollView style={styles.screen} contentContainerStyle={isWide ? styles.contentWide : styles.content}>
       {error && (
         <View style={styles.errorBox}>
           <ShieldAlert size={16} color={Colors.warning} />
           <Text style={styles.errorText}>{error}</Text>
         </View>
       )}
-      <LogoHeader />
       <View style={isWide ? styles.wideRow : undefined}>
         <View style={isWide ? styles.tachCol : undefined}>
           <Tachometer
@@ -139,7 +129,7 @@ export default function MainScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.background },
-  content: { padding: Spacing.md, paddingBottom: Spacing.xl + 24, gap: Spacing.md },
+  content: { padding: Spacing.md, paddingBottom: Spacing.xl, gap: Spacing.md },
   contentWide: {
     padding: Spacing.xl, paddingBottom: Spacing.xxl, gap: Spacing.lg,
     maxWidth: 1200, width: '100%', alignSelf: 'center',

@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createClient } from '@supabase/supabase-js';
 import Constants from 'expo-constants';
 import type { CalibrationData, EngineSettings } from '@/types/engine';
 
@@ -7,16 +7,9 @@ const extra = Constants.expoConfig?.extra as Record<string, string> | undefined;
 const supabaseUrl = extra?.EXPO_PUBLIC_SUPABASE_URL ?? process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
 const supabaseAnonKey = extra?.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
 
-// created lazily: server-side static rendering has no env vars, and the
-// client must never crash the render for a missing URL
-let _client: SupabaseClient | null = null;
-function getClient(): SupabaseClient | null {
-  if (!supabaseUrl || !supabaseAnonKey) return null;
-  if (!_client) {
-    _client = createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: false } });
-  }
-  return _client;
-}
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: { persistSession: false },
+});
 
 const DEFAULT_SETTINGS: EngineSettings = {
   engineVolume: 0.8,
@@ -126,10 +119,8 @@ export class SettingsStore {
         try {
           await AsyncStorage.setItem('ess_settings', JSON.stringify(this.settings));
         } catch { /* non fatal */ }
-        const client = getClient();
-        if (!client) return;
         try {
-          await client
+          await supabase
             .from('user_settings')
             .upsert({ id: 'local', settings: this.settings, calibration: this.calibration });
         } catch { /* offline: local cache holds the state */ }
@@ -138,10 +129,8 @@ export class SettingsStore {
   }
 
   private async pull() {
-    const client = getClient();
-    if (!client) return;
     try {
-      const { data, error } = await client
+      const { data, error } = await supabase
         .from('user_settings')
         .select('settings, calibration')
         .eq('id', 'local')
@@ -159,10 +148,8 @@ export class SettingsStore {
   }
 
   private async syncFavorites() {
-    const client = getClient();
-    if (!client) return;
     try {
-      await client
+      await supabase
         .from('favorite_engines')
         .upsert({ id: 'local', engine_ids: this.favorites });
     } catch { /* offline */ }

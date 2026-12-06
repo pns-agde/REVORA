@@ -11,12 +11,6 @@ export interface SensorSnapshot {
   hasAccel: boolean;
 }
 
-export interface CalibrationResult {
-  cal: CalibrationData | null;
-  quality: 'good' | 'fair' | 'failed';
-  message: string;
-}
-
 type Listener = (s: SensorSnapshot) => void;
 
 /**
@@ -133,85 +127,18 @@ export class SensorService {
     for (const l of this.listeners) l(snap);
   }
 
-  /**
-   * Calibration: samples the accelerometer while the phone is still,
-   * measures gravity offsets AND checks the measurement quality.
-   * Rejects the result if the phone moved or the sensor is unstable —
-   * it never silently saves a bad calibration.
-   */
-  async calibrate(
-    position: PhonePosition,
-    onProgress: (pct: number) => void
-  ): Promise<CalibrationResult> {
+  /** Start a calibration routine: user holds the phone still, we sample gravity. */
+  async calibrate(position: PhonePosition, onProgress: (pct: number) => void): Promise<CalibrationData> {
     const samples: { x: number; y: number; z: number }[] = [];
-    let sub: { remove: () => void };
-    try {
-      Accelerometer.setUpdateInterval(50);
-      sub = Accelerometer.addListener((d) =>
-        samples.push({ x: d.x * 9.81, y: d.y * 9.81, z: d.z * 9.81 })
-      );
-    } catch {
-      return {
-        cal: null,
-        quality: 'failed',
-        message: "L'accéléromètre est indisponible sur cet appareil ou l'autorisation a été refusée.",
-      };
-    }
-
-    const total = 30; // 3 s at 10 Hz
-    let prevMag = 0;
-    let movementSum = 0;
+    const sub = Accelerometer.addListener((d) => samples.push({ x: d.x * 9.81, y: d.y * 9.81, z: d.z * 9.81 }));
+    const total = 30;
     for (let i = 0; i < total; i++) {
       onProgress(i / total);
       await new Promise((r) => setTimeout(r, 100));
-      const last = samples[samples.length - 1];
-      if (last) {
-        const mag = Math.sqrt(last.x * last.x + last.y * last.y + last.z * last.z);
-        if (prevMag) movementSum += Math.abs(mag - prevMag);
-        prevMag = mag;
-      }
     }
     sub.remove();
-
-    if (samples.length < 10) {
-      return {
-        cal: null,
-        quality: 'failed',
-        message: "Aucune donnée du capteur de mouvement. Vérifiez les autorisations puis réessayez.",
-      };
-    }
-
     const avg = (k: 'x' | 'y' | 'z') =>
-      samples.reduce((s, v) => s + v[k], 0) / samples.length;
-    const ax = avg('x');
-    const ay = avg('y');
-    const az = avg('z');
-    const sd = (k: 'x' | 'y' | 'z') => {
-      const m = avg(k);
-      return Math.sqrt(samples.reduce((s, v) => s + (v[k] - m) ** 2, 0) / samples.length);
-    };
-    const maxSd = Math.max(sd('x'), sd('y'), sd('z'));
-    const gravityMag = Math.sqrt(ax * ax + ay * ay + az * az);
-    const drift = Math.abs(gravityMag - 9.81);
-    const jitter = movementSum / samples.length;
-
-    // phone moved during calibration → the offsets would be wrong
-    if (maxSd > 1.2 || jitter > 0.8) {
-      return {
-        cal: null,
-        quality: 'failed',
-        message: 'Le téléphone a bougé pendant la mesure. Posez-le bien à plat, ne le touchez pas, puis relancez la calibration.',
-      };
-    }
-    // sensor reports something far from normal gravity → unreliable baseline
-    if (drift > 3) {
-      return {
-        cal: null,
-        quality: 'failed',
-        message: 'Les valeurs du capteur semblent incohérentes (gravité mesurée à ' + gravityMag.toFixed(1) + ' m/s²). Redémarrez l\'application et réessayez.',
-      };
-    }
-
+      samples.reduce((s, v) => s + v[k], 0) / Math.max(1, samples.length);
     // gains tuned per position: windshield mounts tilt back, dash lays flat
     const gainByPosition: Record<PhonePosition, number> = {
       dashboard: 1.0,
@@ -222,21 +149,13 @@ export class SensorService {
     };
     const cal: CalibrationData = {
       position,
-      gravityX: ax,
-      gravityY: ay,
-      gravityZ: az,
+      gravityX: avg('x'),
+      gravityY: avg('y'),
+      gravityZ: avg('z'),
       gain: gainByPosition[position],
     };
     this.gravity = cal;
-
-    const good = drift < 0.6 && maxSd < 0.25;
-    return {
-      cal,
-      quality: good ? 'good' : 'fair',
-      message: good
-        ? 'Calibration précise : capteur stable, gravité mesurée à ' + gravityMag.toFixed(1) + ' m/s².'
-        : 'Calibration enregistrée mais mesure un peu instable. Vous pouvez la refaire pour affiner la détection.',
-    };
+    return cal;
   }
 
   stop() {
