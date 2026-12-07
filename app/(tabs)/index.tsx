@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
-import { Play, Square, Bluetooth, Zap, ShieldAlert } from 'lucide-react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Pressable } from 'react-native';
+import { Play, Square, Bluetooth, Zap, ShieldAlert, Gauge } from 'lucide-react-native';
 import Tachometer from '@/components/Tachometer';
 import PowerCurve from '@/components/PowerCurve';
 import EngineGlyph from '@/components/EngineGlyph';
@@ -9,7 +9,7 @@ import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { Colors, Spacing, FontSize } from '@/constants/theme';
 
 export default function MainScreen() {
-  const { state, running, engine, error, start, stop, settings } = useDrive();
+  const { state, running, engine, error, start, stop, settings, setPedal } = useDrive();
   const { isWide } = useBreakpoint();
   const [busy, setBusy] = useState(false);
   const [demo, setDemo] = useState(false);
@@ -85,6 +85,28 @@ export default function MainScreen() {
           {running && demo ? 'Mode démo actif — appuyez pour arrêter' : 'Essayer sans capteurs (démo)'}
         </Text>
       </TouchableOpacity>
+
+      {running && !demo && (
+        <View style={styles.pedalBox}>
+          <View style={styles.pedalHeader}>
+            <Gauge size={16} color={Colors.accent} />
+            <Text style={styles.pedalTitle}>Accélérateur</Text>
+            <Text style={styles.pedalValue}>{Math.round(state.throttle * 100)}%</Text>
+          </View>
+          <Pressable
+            style={styles.pedalButton}
+            onPressIn={() => setPedal(1)}
+            onPressOut={() => setPedal(0)}
+            disabled={!running}
+          >
+            <Text style={styles.pedalButtonText}>MAINTENIR POUR ACCÉLÉRER</Text>
+          </Pressable>
+          <Text style={styles.pedalHelp}>
+            Maintenez le bouton pour accélérer. Avec les capteurs (téléphone installé dans le
+            véhicule), l&apos;accélération est détectée automatiquement.
+          </Text>
+        </View>
+      )}
 
       <View style={styles.infoBox}>
         <Text style={styles.infoTitle}>Comment ça marche</Text>
@@ -167,6 +189,19 @@ const styles = StyleSheet.create({
   buttonText: { color: Colors.text, fontWeight: '700', fontSize: FontSize.lg },
   demoButton: { alignItems: 'center', paddingVertical: 10 },
   demoText: { color: Colors.primary, fontSize: FontSize.sm, fontWeight: '600' },
+  pedalBox: {
+    backgroundColor: Colors.surface, borderRadius: 14, padding: Spacing.md,
+    borderWidth: 1, borderColor: Colors.border, gap: Spacing.sm,
+  },
+  pedalHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  pedalTitle: { color: Colors.text, fontWeight: '700', fontSize: FontSize.md, flex: 1 },
+  pedalValue: { color: Colors.accent, fontWeight: '700', fontSize: FontSize.md, fontVariant: ['tabular-nums'] },
+  pedalButton: {
+    backgroundColor: Colors.accent, borderRadius: 12, paddingVertical: 18,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  pedalButtonText: { color: '#0A0C10', fontWeight: '700', fontSize: FontSize.md, letterSpacing: 1 },
+  pedalHelp: { color: Colors.textMuted, fontSize: FontSize.xs, lineHeight: 17 },
   infoBox: {
     backgroundColor: Colors.surface, borderRadius: 14, padding: Spacing.md,
     borderWidth: 1, borderColor: Colors.border,

@@ -63,6 +63,8 @@ export class EngineAudioSynth {
   private intakeFilter: BiquadFilterNode | null = null;
   private intakeGain: GainNode | null = null;
 
+  private stopToken = 0;
+
   private spec: EngineSpec | null = null;
   private settings: EngineSettings | null = null;
   private throttle = 0;
@@ -84,10 +86,17 @@ export class EngineAudioSynth {
     if (this.ctx.state === 'suspended') {
       await this.ctx.resume();
     }
+    // a pending suspend from a just-stopped session must not kill this one
+    this.stopToken++;
     if (!this.started) {
       this.buildGraph();
       this.started = true;
     }
+    if (this.master && this.ctx) {
+      // cancel the fade-out scheduled by stop() before ramping back up
+      this.master.gain.cancelScheduledValues(this.ctx.currentTime);
+    }
+    this.startCrackle();
     this.applySpec();
   }
 
@@ -96,18 +105,21 @@ export class EngineAudioSynth {
       clearInterval(this.crackleTimer);
       this.crackleTimer = null;
     }
+    if (this.limiterTimer) {
+      clearInterval(this.limiterTimer);
+      this.limiterTimer = null;
+    }
+    this.limiterActive = false;
     const ctx = this.ctx;
     if (ctx && this.master) {
       const t = ctx.currentTime;
       this.master.gain.cancelScheduledValues(t);
       this.master.gain.setValueAtTime(this.master.gain.value, t);
       this.master.gain.linearRampToValueAtTime(0.0001, t + 0.25);
+      const token = ++this.stopToken;
       setTimeout(() => {
-        this.ctx?.suspend();
+        if (token === this.stopToken) this.ctx?.suspend();
       }, 300);
-      this.started = false;
-      this.oscs = [];
-      this.oscGains = [];
     }
   }
 
@@ -261,8 +273,6 @@ export class EngineAudioSynth {
     // pre-render shift sounds
     this.shiftClunkBuffer = this.renderClunk();
     this.shiftHissBuffer = this.renderHiss();
-
-    this.startCrackle();
   }
 
   /** short low thump — the engagement clunk */
@@ -337,6 +347,14 @@ export class EngineAudioSynth {
   }
 
   private startCrackle() {
+    if (this.limiterTimer) {
+      clearInterval(this.limiterTimer);
+      this.limiterTimer = null;
+    }
+    if (this.crackleTimer) {
+      clearInterval(this.crackleTimer);
+      this.crackleTimer = null;
+    }
     // limiter: hard staccato cuts when the rpm sits on the redline
     this.limiterTimer = setInterval(() => {
       if (!this.ctx || !this.spec) return;

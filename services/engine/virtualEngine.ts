@@ -44,7 +44,8 @@ export class VirtualEngine {
     settings: EngineSettings,
     rawAccel: number,
     dt: number,
-    speedKmh: number
+    speedKmh: number,
+    directThrottle?: number
   ): VirtualEngineState & { gearShift: boolean } {
     const d = Math.min(0.1, Math.max(0.001, dt));
 
@@ -53,7 +54,9 @@ export class VirtualEngine {
     const sens = settings.sensorSensitivity;
     const dead = 0.35 / sens;
     let target = 0;
-    if (rawAccel > dead) {
+    if (directThrottle !== undefined) {
+      target = Math.min(1, Math.max(0, directThrottle));
+    } else if (rawAccel > dead) {
       target = Math.min(1, rawAccel / (2.6 / sens));
     }
     // gentle attack/release so the sound never jumps

@@ -17,6 +17,8 @@ interface DriveContextValue {
   updateSettings: (patch: Partial<EngineSettings>) => void;
   selectEngine: (id: string) => Promise<void>;
   audioReady: boolean;
+  pedal: number;
+  setPedal: (v: number) => void;
 }
 
 const DriveContext = createContext<DriveContextValue | null>(null);
@@ -37,6 +39,7 @@ export function DriveContextProvider({ children }: { children: React.ReactNode }
   const [selectedId, setSelectedId] = useState<string>('ferrari-v12');
   const [error, setError] = useState<string | null>(null);
   const [audioReady, setAudioReady] = useState(false);
+  const [pedal, setPedalState] = useState(0);
 
   useEffect(() => {
     void (async () => {
@@ -84,9 +87,15 @@ export function DriveContextProvider({ children }: { children: React.ReactNode }
     }
   };
 
+  const setPedal = (v: number) => {
+    setPedalState(v);
+    driveController.setPedal(v);
+  };
+
   const stop = async () => {
     await driveController.stop();
     sensorService.stop();
+    setPedal(0);
     setRunning(false);
     setState((s) => ({ ...s, running: false, rpm: engine.idleRpm, gear: 1, throttle: 0 }));
   };
@@ -115,7 +124,7 @@ export function DriveContextProvider({ children }: { children: React.ReactNode }
     <DriveContext.Provider
       value={{
         state, running, settings, engine, sensorsActive: running,
-        error, start, stop, updateSettings, selectEngine, audioReady,
+        error, start, stop, updateSettings, selectEngine, audioReady, pedal, setPedal,
       }}
     >
       {children}

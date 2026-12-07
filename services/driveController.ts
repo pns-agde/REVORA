@@ -33,6 +33,7 @@ export class DriveController {
   private running = false;
   private demoMode = false;
   private demoPhase = 0;
+  private pedal = 0;
   private uiListener: ((s: ControllerState) => void) | null = null;
   private lastFlash = false;
 
@@ -75,6 +76,11 @@ export class DriveController {
     if (this.demoMode) this.demoPhase = v;
   }
 
+  /** Manual pedal (0..1). While held, it overrides sensor estimation. */
+  setPedal(v: number) {
+    this.pedal = Math.min(1, Math.max(0, v));
+  }
+
   private tick() {
     const spec = this.spec;
     const settings = this.settings;
@@ -86,7 +92,12 @@ export class DriveController {
 
     let accel: number;
     let speed = 0;
-    if (this.demoMode) {
+    let directThrottle: number | undefined;
+    if (this.pedal > 0.01) {
+      // on-screen pedal: direct throttle demand, no sensor needed
+      directThrottle = this.pedal;
+      accel = 0;
+    } else if (this.demoMode) {
       // synthetic test pattern: idle, rev up, hold, decel, repeat
       this.demoPhase += dt;
       const cycle = this.demoPhase % 12;
@@ -103,7 +114,7 @@ export class DriveController {
 
     this.smoothedAccel = VirtualEngine.smoothAccel(this.smoothedAccel, accel, dt);
 
-    const st = this.model.update(spec, settings, this.smoothedAccel, dt, speed);
+    const st = this.model.update(spec, settings, this.smoothedAccel, dt, speed, directThrottle);
     const gearShift = st.gearShift && !this.lastFlash;
     this.lastFlash = st.gearShift;
 
